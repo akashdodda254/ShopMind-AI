@@ -7,7 +7,11 @@ transformer, and ask questions in plain English: SQL, forecasts and review Q&A b
 Runs on a laptop CPU, no local LLM.
 
 ## Screenshots
-Add your own after running the app (`docs/` folder): `home.png`, `explorer.png`, `detail.png`, `assistant.png`.
+| | |
+|---|---|
+| ![Dashboard](assets/dashboard.png) | ![Product Explorer](assets/product-explorer.png) |
+| ![Forecasting](assets/forecasting.png) | ![Sentiment Insights](assets/sentiment-insights.png) |
+| ![AI Assistant](assets/ai-assistant.png) | |
 
 ## Quickstart (Windows PowerShell)
 ```powershell
