@@ -12,12 +12,7 @@ from app.components import cards, charts, data, ui  # noqa: E402
 ui.setup("Overview", "🛍️")
 ui.require_data()
 
-cards.hero(
-    "E-commerce intelligence platform",
-    "ShopMind AI",
-    "Explore Amazon Beauty and Fashion products, forecast demand, understand what customers really say, "
-    "and ask questions in plain English.",
-)
+cards.hero("E-commerce intelligence platform", "ShopMind AI", "Shop smarter, decide faster.")
 
 k = data.kpis()
 cards.kpi_row(

@@ -8,6 +8,10 @@ from datetime import datetime
 import pandas as pd
 import streamlit as st
 
+from pathlib import Path
+
+ASSETS = Path(__file__).resolve().parents[1] / "assets"
+
 
 def esc(value: object) -> str:
     """HTML-escape, and neutralise `$` so Streamlit does not treat it as LaTeX."""
@@ -93,9 +97,12 @@ def kpi_row(tiles: list[tuple[str, str, str]]) -> None:
 
 
 def hero(eyebrow: str, title: str, text: str) -> None:
-    """Large header banner."""
+    """Large header banner with the logo on the left."""
+    logo = (ASSETS / "logo.svg").read_text(encoding="utf-8").replace("\n", "")
+    logo = logo.replace('width="128" height="128"', 'width="88" height="88"', 1).replace('id="g"', 'id="g-hero"').replace("url(#g)", "url(#g-hero)")
     st.markdown(
-        f'<div class="hero"><div class="eyebrow">{esc(eyebrow)}</div><h1>{esc(title)}</h1><p>{esc(text)}</p></div>',
+        f'<div class="hero"><div class="hero-logo">{logo}</div><div class="hero-text">'
+        f'<div class="eyebrow">{esc(eyebrow)}</div><h1>{esc(title)}</h1><p>{esc(text)}</p></div></div>',
         unsafe_allow_html=True,
     )
 

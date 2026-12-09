@@ -51,7 +51,7 @@ def setup(title: str, icon: str = "🛍️") -> None:
     st.markdown(f"<style>{_css()}</style>", unsafe_allow_html=True)
     theme.register_template()
     st.iframe(_IMG_FALLBACK, width=1, height=1)  # runs the image-fallback script in the parent page
-    logo = LOGO_SVG.read_text(encoding="utf-8").replace('width="128" height="128"', 'width="38" height="38"')
+    logo = LOGO_SVG.read_text(encoding="utf-8").replace('width="128" height="128"', 'width="38" height="38"', 1).replace('id="g"', 'id="g-side"').replace("url(#g)", "url(#g-side)")
     st.sidebar.markdown(
         f"<div style='display:flex;align-items:center;gap:.65rem;margin-bottom:.8rem'>{logo.replace(chr(10), '')}"
         "<div><div style='font-weight:800;font-size:1.15rem;letter-spacing:-0.02em;line-height:1.1'>ShopMind <span style='color:#7C5CFF'>AI</span></div>"
