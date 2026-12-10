@@ -50,3 +50,30 @@ def test_empty_gemini_model_falls_back_to_best_flash(monkeypatch: pytest.MonkeyP
     llm.default_flash_model.cache_clear()
     assert llm.get_model_name() == "gemini-9-flash"
     llm.default_flash_model.cache_clear()
+
+
+def test_generate_switches_model_when_overloaded(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_MODEL", "busy-flash")
+    monkeypatch.setattr(llm, "_working_model", None)
+    monkeypatch.setattr(llm, "list_fallback_models", lambda: ["busy-flash", "free-flash"])
+    monkeypatch.setattr(llm.time, "sleep", lambda _: None)
+    used: list[str] = []
+
+    class Chat:
+        def __init__(self, name: str) -> None:
+            self.name = name
+
+        def invoke(self, _: object) -> object:
+            used.append(self.name)
+            if self.name == "busy-flash":
+                raise RuntimeError("503 UNAVAILABLE")
+            return type("Reply", (), {"text": "hello"})()
+
+    monkeypatch.setattr(llm, "get_chat_model", lambda name=None: Chat(name))
+    assert llm.generate("hi", retries=1) == "hello"
+    assert used == ["busy-flash", "busy-flash", "free-flash"]
+    used.clear()
+    assert llm.generate("again") == "hello"
+    assert used == ["free-flash"]  # remembers the model that worked
+
