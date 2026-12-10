@@ -17,12 +17,13 @@ Runs on a laptop CPU, no local LLM.
 ```powershell
 py -3.12 -m venv venv; .\venv\Scripts\Activate.ps1          # 1. environment
 pip install -r requirements.txt                              # 2. dependencies
-Copy-Item .env.example .env; python -m src.check_llm        # 3. add GEMINI_API_KEY to .env first; picks a Flash model
+Copy-Item .env.example .env                                  # 3. then add your GEMINI_API_KEY to .env
 python run_pipeline.py                                       # 4. download, build tables, train, score, index (cached)
 streamlit run app/Home.py                                    # 5. dashboard
 ```
 If activation is blocked: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 Pipeline steps can be selected: `python run_pipeline.py --skip sentiment rag`. Stop Streamlit before rebuilding tables.
+Optional: `python -m src.check_llm` tests the key and saves the chosen Flash model.
 To use Claude instead of Gemini set `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` in `.env`.
 
 ## Architecture
@@ -49,12 +50,12 @@ Everything expensive is cached on disk; the LLM is only called on demand.
 | Item | Result |
 |---|---|
 | Catalog | 122,780 products, 1,952,336 reviews (All_Beauty + Amazon_Fashion, products with an image and 5+ reviews) |
-| Forecast, products (top 200) | Ridge: MAE 0.481 vs naive 0.540 = **11.0% lower MAE**, MAPE 61% vs 80% |
-| Forecast, categories | models roughly tie the naive baseline (best RandomForest, MAE 41.8 vs 39.5); naive is hard to beat at 1 week for 2 smooth series |
+| Forecast, categories | RandomForest: MAE 38.9 vs naive 40.5 = **4.0% lower MAE**, MAPE 13.6% |
+| Forecast, products (top 200) | HistGradientBoosting: MAE 0.562 vs naive 0.608 = **7.4% lower MAE**, MAPE 54% vs 76% |
 | Sentiment | DistilBERT-SST2 on 30,006 stratified reviews: **90.2% agreement** with stars on clear-cut reviews (4-5 vs 1-2 stars) |
 | Confusion (positive %) | 1 star 5%, 2 stars 14%, 3 stars 35%, 4 stars 75%, 5 stars 94% |
 | RAG | all-MiniLM-L6-v2 + FAISS over the most helpful reviews of the 2,000 most-reviewed products |
-| Tests | `python -m pytest -q`: 38 pass offline (transforms, SQL guard, forecast, agent plumbing); 10 live-LLM questions run with `RUN_LIVE_LLM=1` |
+| Tests | `python -m pytest -q`: 40 pass offline (transforms, SQL guard, forecast, agent plumbing); 10 live-LLM questions run with `RUN_LIVE_LLM=1` |
 
 Forecast metrics are **one-step-ahead on the last 26 weeks** (time-based split, no shuffling); 8-week forecasts are
 recursive, with 80% intervals from held-out residuals widened by sqrt(horizon).
@@ -62,7 +63,8 @@ recursive, with 80% intervals from held-out residuals widened by sqrt(horizon).
 ## Important notes and limitations
 - **No sales data.** Weekly review count is only a *proxy* for demand. Reviews lag purchases and review volume in this
   dataset falls sharply after 2020, so forecasts describe review activity, not revenue.
-- Forecast models do not clearly beat a naive baseline for the two category series; the gain is on product series.
+- Gains over the naive baseline are modest (4% on categories, 7% on products): weekly review counts are noisy.
+- The dataset ends part-way through its final weeks; incomplete trailing weeks are detected and dropped before training.
 - Sentiment was scored on a 30k sample (about 1.5% of reviews). Only ~1,500 products have 3+ scored reviews;
   the rest show a star-based proxy (flagged `source = stars`). Aspect scores are keyword matches, not an LLM.
 - Models are small CPU models; sarcasm and mixed reviews are misread, and SST-2 has no neutral class.
