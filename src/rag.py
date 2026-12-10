@@ -6,6 +6,7 @@ index (cosine, since vectors are normalised) plus a metadata Parquet. `ask_revie
 the top-k reviews and has the LLM answer with [n] citations, or say the evidence is weak.
 """
 
+import re
 import sys
 from functools import lru_cache
 
@@ -21,6 +22,8 @@ PART_SIZE = 8_000
 PARTS_DIR = config.CACHE_DIR / "embedding_parts"
 MIN_BEST = 0.25  # below this nothing relevant was found: do not call the LLM
 GOOD_HIT = 0.40  # a hit at least this similar counts as real evidence
+# Similarity alone cannot find complaints (happy reviews match too), so these use the star rating.
+COMPLAINT = re.compile(r"\b(complain|problem|issue|dislike|downside|disappoint|negative|cons\b)", re.IGNORECASE)
 
 
 @lru_cache(maxsize=1)
@@ -157,8 +160,15 @@ ANSWER_SYSTEM = (
 def ask_reviews(question: str, asin: str | None = None, k: int = 8) -> dict:
     """Answer a question from reviews. Returns {answer, strength, sources:[{ref, review_id, parent_asin, rating, snippet, score}]}."""
     hits = retrieve(question, asin, k)
-    scores = hits["score"].tolist() if len(hits) else []
-    strength = evidence_strength(scores)
+    low_rated = hits.iloc[:0]
+    if asin and COMPLAINT.search(question):
+        pool = retrieve(question, asin, 200)
+        low_rated = pool[pool["rating"] <= 3].head(k) if len(pool) else pool
+    if len(low_rated):
+        hits = low_rated.reset_index(drop=True)
+        strength = "good" if len(hits) >= 3 else "weak"
+    else:
+        strength = evidence_strength(hits["score"].tolist() if len(hits) else [])
     sources = [
         {
             "ref": i + 1,
