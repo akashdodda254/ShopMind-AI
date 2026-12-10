@@ -6,6 +6,7 @@ import random
 import re
 import time
 from collections.abc import Callable
+from functools import lru_cache
 from typing import Any, TypeVar
 
 from src import config  # noqa: F401  (loads .env)
@@ -38,7 +39,16 @@ def get_model_name() -> str:
     """Return the model id for the configured provider."""
     if get_provider() == "anthropic":
         return os.getenv("ANTHROPIC_MODEL", "").strip() or "claude-sonnet-5-5"
-    return _require("GEMINI_MODEL")
+    return os.getenv("GEMINI_MODEL", "").strip() or default_flash_model()
+
+
+@lru_cache(maxsize=1)
+def default_flash_model() -> str:
+    """Used when GEMINI_MODEL is empty: the best Flash model this key can see (looked up once)."""
+    models = list_flash_models()
+    if not models:
+        raise RuntimeError("No Flash model is visible to this key. Set GEMINI_MODEL in .env.")
+    return models[0]
 
 
 def rank_flash_models(names: list[str]) -> list[str]:

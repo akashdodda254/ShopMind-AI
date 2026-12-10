@@ -41,3 +41,12 @@ def test_with_backoff_does_not_retry_other_errors() -> None:
 
     with pytest.raises(ValueError):
         llm.with_backoff(broken)
+
+
+def test_empty_gemini_model_falls_back_to_best_flash(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_MODEL", "")
+    monkeypatch.setattr(llm, "list_flash_models", lambda: ["gemini-9-flash", "gemini-8-flash"])
+    llm.default_flash_model.cache_clear()
+    assert llm.get_model_name() == "gemini-9-flash"
+    llm.default_flash_model.cache_clear()
