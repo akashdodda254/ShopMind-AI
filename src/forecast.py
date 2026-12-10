@@ -133,7 +133,7 @@ def history(asin_or_category: str) -> pd.DataFrame:
     sid = resolve_series_id(asin_or_category)
     kind, key = sid.split(":", 1)
     con = transform.connect()
-    last_week = pd.Timestamp(con.execute("SELECT max(week) FROM category_weekly").fetchone()[0]) - pd.Timedelta(weeks=1)
+    last_week = features.data_end(con)
     if kind == "cat":
         sql = "SELECT week, review_count, avg_rating FROM category_weekly WHERE category = ?"
     else:

@@ -54,6 +54,25 @@ def make_features(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def last_complete_week(totals: pd.Series, ratio: float = 0.6) -> pd.Timestamp:
+    """Latest fully collected week.
+
+    The dataset stops part-way through its final weeks, which would look like a demand crash.
+    Walk back from the end while a week has less than `ratio` of the median of the 4 weeks before it.
+    `totals` is indexed by week (all categories summed), sorted ascending.
+    """
+    end = len(totals) - 1
+    while end >= 4 and totals.iloc[end] < ratio * totals.iloc[end - 4 : end].median():
+        end -= 1
+    return pd.Timestamp(totals.index[end])
+
+
+def data_end(con) -> pd.Timestamp:
+    """Last complete week in the database."""
+    df = con.execute("SELECT week, sum(review_count) AS n FROM category_weekly GROUP BY 1 ORDER BY 1").df()
+    return last_complete_week(df.set_index("week")["n"])
+
+
 def _complete_weeks(weekly: pd.DataFrame, last_week: pd.Timestamp) -> pd.DataFrame:
     """Reindex one series to consecutive weeks (zero-fill), from its first week to `last_week`."""
     start = max(weekly["week"].min(), pd.Timestamp(config.FORECAST_START))
@@ -68,9 +87,7 @@ def _complete_weeks(weekly: pd.DataFrame, last_week: pd.Timestamp) -> pd.DataFra
 def load_series() -> dict[str, pd.DataFrame]:
     """Weekly series for every category and the top-N products, keyed 'cat:<name>' / 'asin:<id>'."""
     con = transform.connect()
-    last_week = pd.Timestamp(
-        con.execute("SELECT max(week) FROM category_weekly").fetchone()[0]
-    ) - pd.Timedelta(weeks=1)  # the latest week is usually incomplete
+    last_week = data_end(con)  # trailing partial weeks are dropped
     cat = con.execute(
         "SELECT category, week, review_count, avg_rating FROM category_weekly WHERE week >= ?",
         [config.FORECAST_START],

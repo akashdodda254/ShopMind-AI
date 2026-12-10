@@ -47,3 +47,11 @@ def test_forecast_product_and_errors(tiny_env) -> None:
     assert len(fc) == 4
     with pytest.raises(ValueError):
         forecast.forecast("DOES_NOT_EXIST")
+
+
+def test_partial_trailing_weeks_are_dropped() -> None:
+    weeks = pd.date_range("2023-07-03", periods=10, freq="W-MON")
+    totals = pd.Series([200, 190, 210, 187, 193, 192, 153, 103, 16, 1], index=weeks)
+    assert features.last_complete_week(totals) == weeks[6]  # the last three are incomplete
+    steady = pd.Series([100, 95, 105, 98, 102, 99], index=weeks[:6])
+    assert features.last_complete_week(steady) == weeks[5]  # nothing to trim
