@@ -55,7 +55,7 @@ Everything expensive is cached on disk; the LLM is only called on demand.
 | Sentiment | DistilBERT-SST2 on 30,006 stratified reviews: **90.2% agreement** with stars on clear-cut reviews (4-5 vs 1-2 stars) |
 | Confusion (positive %) | 1 star 5%, 2 stars 14%, 3 stars 35%, 4 stars 75%, 5 stars 94% |
 | RAG | all-MiniLM-L6-v2 + FAISS over the most helpful reviews of the 2,000 most-reviewed products |
-| Tests | `python -m pytest -q`: 40 pass offline (transforms, SQL guard, forecast, agent plumbing); 10 live-LLM questions run with `RUN_LIVE_LLM=1` |
+| Tests | `python -m pytest -q`: 43 pass offline (transforms, SQL guard, forecast, RAG, agent plumbing); 10 live-LLM questions run with `RUN_LIVE_LLM=1` |
 
 Forecast metrics are **one-step-ahead on the last 26 weeks** (time-based split, no shuffling); 8-week forecasts are
 recursive, with 80% intervals from held-out residuals widened by sqrt(horizon).
@@ -72,6 +72,8 @@ recursive, with 80% intervals from held-out residuals widened by sqrt(horizon).
 - The UCSD download URL was unreachable/404 when this was built, so `ingest.py` falls back to the Hugging Face
   mirror of the same raw files.
 - LLM answers (summaries, RAG, text-to-SQL) can be wrong; sources and the SQL are shown for checking.
+- Free-tier Gemini models are sometimes overloaded. `llm.py` then switches to another Flash or Flash-Lite model,
+  so an answer can occasionally take a minute or two.
 
 ## Dataset citation
 Hou, Y., Li, J., He, Z., Yan, A., Chen, X., McAuley, J. (2024). *Bridging Language and Items for Retrieval and
