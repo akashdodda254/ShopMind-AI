@@ -3,7 +3,7 @@
 import pandas as pd
 import streamlit as st
 
-from src import config, transform
+from src import config, features, transform
 
 PAGE_SIZE = 24
 SORTS = {
@@ -82,9 +82,15 @@ def kpis() -> dict:
 
 @st.cache_data(ttl=_ttl, show_spinner=False)
 def monthly_volume() -> pd.DataFrame:
-    """Reviews per month per category since 2012."""
+    """Reviews per month per category since 2012, complete months only."""
+    con = transform.connect()
+    try:
+        end = features.data_end(con).date()
+    finally:
+        con.close()
     return q("SELECT date_trunc('month', week)::DATE AS month, category, sum(review_count) AS reviews "
-             "FROM category_weekly WHERE week >= DATE '2012-01-01' GROUP BY 1, 2 ORDER BY 1")
+             "FROM category_weekly WHERE week >= DATE '2012-01-01' AND week < date_trunc('month', ?::DATE) "
+             "GROUP BY 1, 2 ORDER BY 1", [end])
 
 
 @st.cache_data(ttl=_ttl, show_spinner=False)

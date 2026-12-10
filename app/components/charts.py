@@ -76,7 +76,7 @@ def sentiment_donut(pos: float, neg: float, title: str = "Sentiment") -> go.Figu
 def donut(labels: list[str], values: list[float], title: str, height: int = 300) -> go.Figure:
     """Donut chart using the template colourway."""
     fig = go.Figure(
-        go.Pie(labels=labels, values=values, hole=0.62, sort=False, textinfo="percent",
+        go.Pie(labels=labels, values=values, hole=0.62, sort=False, textinfo="percent", textposition="inside",
                insidetextorientation="horizontal", marker=dict(colors=theme.COLORWAY, line=dict(color=theme.CARD, width=2)))
     )
     return _finish(fig, title, height)

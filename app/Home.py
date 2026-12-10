@@ -27,6 +27,7 @@ cards.kpi_row(
 left, right = st.columns([2, 1])
 with left:
     vol = data.monthly_volume().assign(category=lambda d: d["category"].str.replace("_", " "))
+    vol = vol.sort_values(["category", "month"], ascending=[False, True])  # same colour per category as the donut
     ui.plot(charts.volume_line(vol, "month", "reviews", "Review volume per month", color="category"), key="home_volume")
 with right:
     split = data.category_split()

@@ -28,6 +28,9 @@ h1, h2, h3, h4 { letter-spacing: -0.02em; color: var(--text); font-weight: 700; 
 h1 { font-size: 2rem; }
 a { color: var(--accent); }
 
+/* the 1px helper iframe (image fallback script) must not show or take space */
+div[data-testid="stElementContainer"]:has(> iframe[data-testid="stIFrame"]) { position: absolute; opacity: 0; pointer-events: none; }
+
 /* ---------- sidebar ---------- */
 section[data-testid="stSidebar"] { background: #0E1424; border-right: 1px solid var(--border); }
 section[data-testid="stSidebar"] .block-container { padding-top: 1.5rem; }
